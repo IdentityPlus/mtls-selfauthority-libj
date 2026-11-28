@@ -1,0 +1,12 @@
+runtime:
+    platform: "n/a"
+    
+build:
+    deployment:
+        mode: "jar/lib"
+
+    dependencies:
+        projects:
+            
+        third_party:
+            - "jsonp"
