@@ -14,17 +14,17 @@
  * limitations under the License.
  *
  * This code is part of the identity+ API Wrapper suite and it is meant to facilitate
- * access to the identity + ReST Service. While the ReST service is not dependent 
+ * access to the identity + ReST Service. While the ReST service is not dependent
  * upon this code, this code shortens implementation time because it wraps regular
  * ReST calls into a more developer friendly package.
- * 
+ *
  * You are free to make changes to this code to better suite your particular
  * implementation and keep it closed source, however, if you consider the changes are relevant to the
  * the identity + community, please consider donating your changes back to the community.
- * 
- * You are permitted to use the identity.plus package names in your fork as long as the 
+ *
+ * You are permitted to use the identity.plus package names in your fork as long as the
  * code can be used exclusively to connect to the Identity + ReST API services.
- * 
+ *
  * Please submit bugs or improvement requests at https://identity.plus/
  *
  * Contributors:
@@ -32,43 +32,48 @@
  */
 package identity.plus.selfauthority.payloads;
 
-import java.util.Objects;
-
 import identity.plus.selfauthority.util.Json_Codec;
 import jakarta.json.JsonObject;
 
 /**
- * The Intent_Reference response is needed to reference the intended operation & context
- * when redirecting the user to Identity Plus.
+ * An intent created with identity +: the reference to an operation the user completes on identity +
+ * when this service cannot see the user's certificate itself (for example behind a legacy setup
+ * without mutual TLS).
+ *
+ * The service redirects the user to {@link #compute_redirect(String)}; identity + identifies the user
+ * (asking them to enroll the device if needed), completes the intent, and redirects back to the URL
+ * configured for the service, with the intent value in the {@value #INTENT_RESPONSE_PARAMETER} query
+ * parameter. See {@link identity.plus.Perimeter#create_intent} and
+ * {@link identity.plus.Perimeter#consume_intent}, which also bind the intent to the user's session.
  *
  * @param outcome    the outcome of the call
- * @param value      the intent to refer
- * @param subdomain  the subdomain the intent refers to
- * @param challenge  the challenge associated with the intent
- * @param custom     unrecognized fields, preserved for round-trips
+ * @param value      the intent reference; single use, and short lived
+ * @param subdomain  the identity + subdomain that handles the intent; empty for the default
  *
  * @since v2
  * @author Stefan Harsan Farr
  */
-public record Intent_Reference(
-        Outcome outcome,
-        String value,
-        String subdomain,
-        String challenge
-) implements API_Response {
-
+public record Intent_Reference(Outcome outcome, String value, String subdomain) implements API_Response {
+    /** The query parameter that carries the intent value when identity + redirects back to the service. */
+    public static final String INTENT_RESPONSE_PARAMETER = "identity-plus-intent";
+    
     /**
-     * Creates an acknowledged intent reference. The second argument is written to both
-     * {@code subdomain} and {@code challenge}, as before.
+     * Decodes an intent reference from a v2 response.
+     *
+     * @param object  the JSON of a v2 intent response
+     * @return the intent reference
      */
-    public Intent_Reference(String value, String challenge_or_subdomain) {
-        this(Outcome.OK_0000_Acknowledged,
-             Objects.requireNonNull(value, "Intent reference must be specified"),
-             challenge_or_subdomain,
-             challenge_or_subdomain);
-    }
-
     public static Intent_Reference from_json(JsonObject object) {
         return Json_Codec.decode(Intent_Reference.class, object);
+    }
+    
+    /**
+     * Builds the URL to redirect the user to, for identity + to handle the intent.
+     *
+     * @param broker  the identity broker domain, for example {@code identity.plus}
+     * @return the URL to redirect the user to, for identity + to handle the intent
+     */
+    public String compute_redirect(String broker) {
+        return "https://" + (subdomain == null || subdomain.length() == 0 ? "selfauthority" : subdomain) + "." + broker + "/" + value;
     }
 }

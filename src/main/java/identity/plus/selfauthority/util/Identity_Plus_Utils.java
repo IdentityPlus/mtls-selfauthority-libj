@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,21 +14,21 @@
  * limitations under the License.
  *
  * This code is part of the identity+ API Wrapper suite and it is meant to facilitate
- * access to the identity + ReST Service. While the ReST service is not dependent 
+ * access to the identity + ReST Service. While the ReST service is not dependent
  * upon this code, this code shortens implementation time because it wraps regular
  * ReST calls into a more developer friendly package.
- * 
+ *
  * You are free to make changes to this code to better suite your particular
  * implementation and keep it closed source, however, if you consider the changes are relevant to the
  * the identity + community, please consider donating your changes back to the community.
- * 
- * You are permitted to use the identity.plus package names in your fork as long as the 
+ *
+ * You are permitted to use the identity.plus package names in your fork as long as the
  * code can be used exclusively to connect to the Identity + ReST API services.
- * 
+ *
  * Please submit bugs or improvement requests at https://identity.plus/
  *
  * Contributors:
- *         Stefan Harsan Farr
+ *     Stefan Harsan Farr
  */
 package identity.plus.selfauthority.util;
 
@@ -59,48 +59,41 @@ import javax.naming.ldap.Rdn;
 import javax.security.auth.x500.X500Principal;
 
 import identity.plus.selfauthority.Selfauthority_Exception;
-import jakarta.json.Json;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonReader;
 /**
- * Some Utility functions
- * 
+ * General helpers used across the library: URL path segments, JSON parsing, hashing, random values
+ * and certificate name fields.
+ *
+ * The symmetric, asymmetric and hybrid encryption helpers are kept for compatibility with earlier
+ * versions and are not used by the library itself. They use AES-CBC without integrity protection and
+ * RSA with the provider's default padding: do not use them for new code.
+ *
  * @author Stefan Harsan Farr
  */
 public class Identity_Plus_Utils {
 
-    /**
-     * The Java implementation takes the JKS keystore type. (both JKS and PEM are exported).
-     * this is the name under which the API client certificate is stored in the keystore 
-     */
+    /** The alias under which earlier versions stored the API client certificate in a key store. */
     public static final String API_CERT_ALIAS = "identity +";
     
-    /**
-     * We need to find this string in the identity + anonymous certificates. It is only  a secondary
-     * verification in case multiple authorities are added to the trust store and thus multiple client certificates
-     * can be presented
-     */
+    /** The organizational unit of identity + anonymous certificates. */
     protected static final String ANONYMOUS_CLIENTS_TYPE = "Identity +  Anonymous Certificates";
     
-    /**
-     * Random number generator instance
-     */
+    /** The random generator behind every random value here: a SecureRandom. */
     private static Random RANDOM = new SecureRandom();
     
-    /**
-     * A pool of characters from which random sequences are created
-     */
+    /** The character pools random texts are drawn from. */
     private static final String RANDOM_LETTER_POOL = "ABCDEFGHJKLMNOPQRSTUVXYZabcdefghijkmnopqrstuvxyz";
     private static final String RANDOM_TEXT_POOL = "0123456789ABCDEFGHJKLMNOPQRSTUVXYZabcdefghijkmnopqrstuvxyz~!@#$%^&*()_+=[]{}<>?";
     private static final String RANDOM_NUM_POOL = "0123456789";
     private static final String LC_LETTERS_POOL = "abcdefghijklmnopqrstuvwxzy";
     
     /**
-     * Extracts distinguished name from an X500Principal's name.
-     *  
-     * @param principal
-     * @param field (can be CN, C, O, OU, ST, etc.)
-     * @return
+     * Extracts one field from a distinguished name.
+     *
+     * @param principal  the name, for example a certificate's subject
+     * @param field      the field type: CN, C, O, OU, ST and so on (case insensitive)
+     * @return the field's value, or null if the name has no such field
      */
     public static String extract_dn_field(X500Principal principal, String field){
             try{
@@ -116,12 +109,26 @@ public class Identity_Plus_Utils {
             }
     }
 
+    /**
+     * Returns a copy of {@code len} bytes of {@code src}, from {@code pos}.
+     *
+     * @param src  the array
+     * @param pos  where the section starts
+     * @param len  the section's length
+     * @return a copy of {@code len} bytes of {@code src}, from {@code pos}
+     */
     public static byte[] section(byte[] src, int pos, int len){
             byte[] result = new byte[len];
             System.arraycopy(src, pos, result, 0, len);
             return result;
     }
     
+    /**
+     * Returns the arrays concatenated, in order.
+     *
+     * @param byte_arrays  the arrays
+     * @return the arrays concatenated, in order
+     */
     public static byte[] chain(byte[] ... byte_arrays){
             int len = 0;
             for(byte[] array : byte_arrays) len += array.length;
@@ -136,28 +143,58 @@ public class Identity_Plus_Utils {
             return ans;
     }
 
+    /**
+     * Returns a random text of lowercase letters.
+     *
+     * @param length  the number of characters
+     * @return a random text of lowercase letters
+     */
     public static String random_reference(int length){
         StringBuilder p = new StringBuilder();
         for(int i = 0; i < length; ++i) p.append(LC_LETTERS_POOL.charAt(RANDOM.nextInt(LC_LETTERS_POOL.length())));
         return p.toString();
     }
 
+    /**
+     * Returns {@code len} random bytes, base64url encoded without padding.
+     *
+     * @param len  the number of random bytes
+     * @return {@code len} random bytes, base64url encoded without padding
+     */
     public static String random_token(int len) {
         final byte[] bytes = new byte[len];
         RANDOM.nextBytes(bytes);
         return b64u(bytes);
     }
 
+    /**
+     * Returns {@code len} random bytes.
+     *
+     * @param len  the number of bytes
+     * @return {@code len} random bytes
+     */
     public static byte[] random_bytes(int len) {
         byte[] raw = new byte[len];
         RANDOM.nextBytes(raw);
         return raw;
     }
     
+    /**
+     * Returns the bytes base64url encoded, without padding.
+     *
+     * @param bytes  the bytes
+     * @return the bytes base64url encoded, without padding
+     */
     public static String b64u(byte[] bytes) {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
     
+    /**
+     * Returns the SHA-256 digest of the data.
+     *
+     * @param data  the data
+     * @return the SHA-256 digest of the data
+     */
     public static byte[] sha256(byte[] data) {
         try {
             return MessageDigest.getInstance("SHA-256").digest(data);
@@ -167,16 +204,41 @@ public class Identity_Plus_Utils {
         }
     }
 
+    /**
+     * Legacy: not used by the library.
+     *
+     * @return a random 256-bit AES key
+     * @throws NoSuchAlgorithmException if AES is not available
+     */
     public static SecretKey random_symmetric_key() throws NoSuchAlgorithmException{
             KeyGenerator keyGen = KeyGenerator.getInstance("AES");
             keyGen.init(256);
             return keyGen.generateKey();
     }
     
+    /**
+     * Legacy: not used by the library.
+     *
+     * @param encoded  the raw key bytes
+     * @return the bytes as an AES key
+     */
     public static SecretKey bytes_to_key(byte[] encoded){
             return new SecretKeySpec(encoded, "AES");
     }
 
+    /**
+     * Legacy: AES-CBC with a random IV, without integrity protection; not used by the library.
+     *
+     * @param clear_text     the data to encrypt
+     * @param symmetric_key  the AES key
+     * @return the IV followed by the encrypted data
+      * @throws InvalidKeyException if the key cannot be used
+      * @throws NoSuchAlgorithmException if the algorithm is not available
+      * @throws NoSuchPaddingException if the padding is not available
+      * @throws IllegalBlockSizeException if the data has the wrong size
+      * @throws BadPaddingException if the data is corrupt, or the wrong key was used
+      * @throws InvalidAlgorithmParameterException if the IV is not valid
+     */
     public static byte[] encrypt(byte[] clear_text, SecretKey symmetric_key) throws NoSuchAlgorithmException, NoSuchPaddingException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException, InvalidAlgorithmParameterException{
             byte[] iv = new byte[16]; RANDOM.nextBytes(iv);
             
@@ -188,6 +250,19 @@ public class Identity_Plus_Utils {
             return chain(iv, encrypted_data);
     }
     
+    /**
+     * Legacy: the reverse of {@link #encrypt(byte[], SecretKey)}; not used by the library.
+     *
+     * @param crypto_text    the IV followed by the encrypted data
+     * @param symmetric_key  the AES key
+     * @return the decrypted data
+      * @throws InvalidKeyException if the key cannot be used
+      * @throws NoSuchAlgorithmException if the algorithm is not available
+      * @throws NoSuchPaddingException if the padding is not available
+      * @throws IllegalBlockSizeException if the data has the wrong size
+      * @throws BadPaddingException if the data is corrupt, or the wrong key was used
+      * @throws InvalidAlgorithmParameterException if the IV is not valid
+     */
     public static byte[] decrypt(byte[] crypto_text, SecretKey symmetric_key) throws NoSuchAlgorithmException, NoSuchPaddingException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException, InvalidAlgorithmParameterException{
             byte[] iv = section(crypto_text, 0, 16);
 
@@ -199,6 +274,19 @@ public class Identity_Plus_Utils {
             return decrypted_data;
     }
 
+    /**
+     * Legacy: encrypts the data with a random AES key, and that key with the asymmetric key; not used by the library.
+     *
+     * @param clear_text     the data to encrypt
+     * @param asymetric_key  the RSA key that encrypts the AES key
+     * @return the length of the encrypted key (4 bytes), the encrypted key, then the encrypted data
+      * @throws InvalidKeyException if the key cannot be used
+      * @throws NoSuchAlgorithmException if the algorithm is not available
+      * @throws NoSuchPaddingException if the padding is not available
+      * @throws IllegalBlockSizeException if the data has the wrong size
+      * @throws BadPaddingException if the data is corrupt, or the wrong key was used
+      * @throws InvalidAlgorithmParameterException if the IV is not valid
+     */
     public static byte[] hybrid_encrypt(byte[] clear_text, Key asymetric_key) throws NoSuchAlgorithmException, NoSuchPaddingException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException, InvalidAlgorithmParameterException{
             SecretKey symmetric_key = random_symmetric_key();
             byte[] iv = new byte[16]; RANDOM.nextBytes(iv);
@@ -214,6 +302,19 @@ public class Identity_Plus_Utils {
             return result;
     }
     
+    /**
+     * Legacy: the reverse of {@link #hybrid_encrypt(byte[], Key)}; not used by the library.
+     *
+     * @param crypto_text    the output of hybrid_encrypt
+     * @param asymetric_key  the RSA key opposite to the one used to encrypt
+     * @return the decrypted data
+      * @throws InvalidKeyException if the key cannot be used
+      * @throws NoSuchAlgorithmException if the algorithm is not available
+      * @throws NoSuchPaddingException if the padding is not available
+      * @throws IllegalBlockSizeException if the data has the wrong size
+      * @throws BadPaddingException if the data is corrupt, or the wrong key was used
+      * @throws InvalidAlgorithmParameterException if the IV is not valid
+     */
     public static byte[] hybrid_decrypt(byte[] crypto_text, Key asymetric_key) throws NoSuchAlgorithmException, NoSuchPaddingException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException, InvalidAlgorithmParameterException{
             int len = ((crypto_text[0] & 0xFF) << 24) | ((crypto_text[1] & 0xFF) << 16) | ((crypto_text[2] & 0xFF) << 8) | (crypto_text[3] & 0xFF);
             byte[] key_data = section(crypto_text, 4, len);
@@ -231,17 +332,16 @@ public class Identity_Plus_Utils {
     }
 
     /**
-     * Asymmetric encryption with a given key.
-     * 
-     * @param clear_text, the text to encrypt
-     * @param asymetric_key, either the public or the private part of a PKI set
-     * @return the encrypted text in bytes
-     * 
-     * @throws NoSuchAlgorithmException
-     * @throws NoSuchPaddingException
-     * @throws InvalidKeyException
-     * @throws IllegalBlockSizeException
-     * @throws BadPaddingException
+     * Legacy: RSA encryption with the provider's default padding; not used by the library.
+     *
+     * @param clear_text     the data to encrypt (small: at most the key size minus the padding)
+     * @param asymetric_key  either the public or the private key of an RSA pair
+     * @return the encrypted data
+      * @throws InvalidKeyException if the key cannot be used
+      * @throws NoSuchAlgorithmException if the algorithm is not available
+      * @throws NoSuchPaddingException if the padding is not available
+      * @throws IllegalBlockSizeException if the data has the wrong size
+      * @throws BadPaddingException if the data is corrupt, or the wrong key was used
      */
     public static byte[] encrypt(byte[] clear_text, Key asymetric_key) throws NoSuchAlgorithmException, NoSuchPaddingException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException{
             byte[] cipher_text = null;
@@ -254,17 +354,16 @@ public class Identity_Plus_Utils {
     }
     
     /**
-     * Asymmetric encryption with a given key.
-     * 
-     * @param cipher_text, encrypted text
-     * @param opposite_asymetric_key, either the public or the private part of a PKI set, the opposite key to the encryption
-     * @return if successful, the initial unencrypted text
-     * 
-     * @throws NoSuchAlgorithmException
-     * @throws NoSuchPaddingException
-     * @throws InvalidKeyException
-     * @throws IllegalBlockSizeException
-     * @throws BadPaddingException
+     * Legacy: the reverse of {@link #encrypt(byte[], Key)}; not used by the library.
+     *
+     * @param cipher_text             the encrypted data
+     * @param opposite_asymetric_key  the key opposite to the one used to encrypt
+     * @return the decrypted data
+      * @throws InvalidKeyException if the key cannot be used
+      * @throws NoSuchAlgorithmException if the algorithm is not available
+      * @throws NoSuchPaddingException if the padding is not available
+      * @throws IllegalBlockSizeException if the data has the wrong size
+      * @throws BadPaddingException if the data is corrupt, or the wrong key was used
      */
     public static byte[] decrypt(byte[] cipher_text, Key opposite_asymetric_key) throws NoSuchAlgorithmException, NoSuchPaddingException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException{
             byte[] clear_text = null;
@@ -277,10 +376,10 @@ public class Identity_Plus_Utils {
     }
 
     /**
-     * Extracts the identity+ anonymous id from a certificate
-     * 
-     * @param cert
-     * @return
+     * Returns the identity + anonymous ID it carries: its subject's common name.
+     *
+     * @param cert  an identity + certificate
+     * @return the identity + anonymous ID it carries: its subject's common name
      */
     public static String extract_identity_plus_anonymous_id(X509Certificate cert){
 //                String organizational_unit = Identity_Plus_Utils.extract_dn_field(cert.getSubjectX500Principal(), "OU");
@@ -292,10 +391,10 @@ public class Identity_Plus_Utils {
     }
 
     /**
-     * Generates a random text of given length
-     * 
-     * @param length
-     * @return
+     * Returns a random text of letters, digits and punctuation.
+     *
+     * @param length  the number of characters
+     * @return a random text of letters, digits and punctuation
      */
     public static String random_text(int length){
             StringBuilder p = new StringBuilder();
@@ -304,10 +403,10 @@ public class Identity_Plus_Utils {
     }
 
     /**
-     * Generates a random text only from letters of given length
-     * 
-     * @param length
-     * @return
+     * Returns a random text of letters.
+     *
+     * @param length  the number of characters
+     * @return a random text of letters
      */
     public static String random_letters(int length){
             StringBuilder p = new StringBuilder();
@@ -316,10 +415,10 @@ public class Identity_Plus_Utils {
     }
 
     /**
-     * Generates a random numbers of given length
-     * 
-     * @param length
-     * @return
+     * Returns a random text of digits.
+     *
+     * @param length  the number of digits
+     * @return a random text of digits
      */
     public static String random_numbers(int length){
             StringBuilder p = new StringBuilder();
@@ -327,6 +426,12 @@ public class Identity_Plus_Utils {
             return p.toString();
     }
 
+    /**
+     * Returns the SHA-512 digest of the data.
+     *
+     * @param data  the data
+     * @return the SHA-512 digest of the data
+     */
     public static byte[] compute_sha_512(byte[] data){
         try{
                 MessageDigest md = MessageDigest.getInstance("SHA-512");
@@ -338,13 +443,26 @@ public class Identity_Plus_Utils {
         }
     }
 
-    /** URL path segment: agent names may contain spaces and other reserved characters. */
+    /**
+     * Encodes a value for use as one URL path segment: agent names may contain spaces and other
+     * reserved characters.
+     *
+     * @param s  the value
+     * @return the value, percent-encoded (spaces as {@code %20})
+     */
     public static String segment(String s) {
         return URLEncoder.encode(s, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
+    /**
+     * Returns the body parsed as a JSON object.
+     *
+     * @param body  a response body
+     * @return the body parsed as a JSON object
+     * @throws Selfauthority_Exception if the body is not a JSON object
+     */
     public static JsonObject json(String body) {
-        try (JsonReader reader = Json.createReader(new StringReader(body))) {
+        try (JsonReader reader = Json_Codec.JSON.createReader(new StringReader(body))) {
             return reader.readObject();
         } 
         catch (RuntimeException e) {

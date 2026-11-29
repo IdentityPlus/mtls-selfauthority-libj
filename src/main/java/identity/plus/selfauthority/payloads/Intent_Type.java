@@ -14,17 +14,17 @@
  * limitations under the License.
  *
  * This code is part of the identity+ API Wrapper suite and it is meant to facilitate
- * access to the identity + ReST Service. While the ReST service is not dependent 
+ * access to the identity + ReST Service. While the ReST service is not dependent
  * upon this code, this code shortens implementation time because it wraps regular
  * ReST calls into a more developer friendly package.
- * 
+ *
  * You are free to make changes to this code to better suite your particular
  * implementation and keep it closed source, however, if you consider the changes are relevant to the
  * the identity + community, please consider donating your changes back to the community.
- * 
- * You are permitted to use the identity.plus package names in your fork as long as the 
+ *
+ * You are permitted to use the identity.plus package names in your fork as long as the
  * code can be used exclusively to connect to the Identity + ReST API services.
- * 
+ *
  * Please submit bugs or improvement requests at https://identity.plus/
  *
  * Contributors:
@@ -33,31 +33,32 @@
 package identity.plus.selfauthority.payloads;
 
 /**
- * The Intent type specifies what operation should identity plus perform for the user upon redirect.
- * these operations are performed on devices that do not bear valid certificates and hence they need to be redirected to identity plus
+ * What identity + should do for the user when they are redirected to it with an intent (see
+ * {@link Intent_Reference}). Intents are used when the service cannot read the user's certificate
+ * itself, so the user is redirected to identity +, which can.
  *
  * @since v2
  * @author Stefan Harsan Farr
  */
 public enum Intent_Type {
-    /* Validate the certificate and return. This essentially tells identity plus that the service was able to read the certificate but got needs validation error over API */
+    /** Validate the certificate and return: the service could read the certificate, but identity + reported that it needs validation. */
     validate, 
 
-    /* check if the device has a certificate. This is usually necessary if the site cannot read the certificate itself. No action will be performed if certificate is not found */
+    /** Check whether the device has a certificate, typically because the service cannot read it itself. Nothing is done if there is none. */
     discover, 
 
-    /* request this device to be certified. Connect device or sign up for identity plus if necessary. The operation will be performed under the brand of the domain */
+    /** Have this device certified, connecting it or signing up for identity + if necessary, under the brand of the service. */
     enroll, 
 
-    /* request this device to be certified and bind local user to it. Connect device or sign up for identity plus if necessary. The operation will be performed under the brand of the domain */
+    /** Have this device certified and bind the local user to it, connecting it or signing up for identity + if necessary, under the brand of the service. */
     bind,
 
-    /* request this device to be certified and bind local user to it. Connect device or sign up for identity plus if necessary. The operation will be performed under the brand of the domain */
+    /** Have this device certified and bind the local user to it, connecting it or signing up for identity + if necessary, under the brand of the service. */
     assume_ownership,
 
-    /* intention to establish relationship with another person */
+    /** Establish a relationship with another person. */
     befriend,
 
-    /* intention to establish relationship with an organization*/
+    /** Establish a relationship with an organization. */
     contract;
 }
