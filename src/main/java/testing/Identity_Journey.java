@@ -71,7 +71,7 @@ public class Identity_Journey {
      *
      * @param args  unused; see the system properties in the class description
      */
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception{
         var broker = "mtlsid.org";
         BigInteger target_sn = new BigInteger(System.getProperty("target_sn").replace(":", ""), 16);
         String target_service = System.getProperty("target_srv");
@@ -119,6 +119,18 @@ public class Identity_Journey {
         run_test("Unbinding the fake local account to person:", () -> perimeter.unbind("xyz-fake-self-account-for-testing") + "");
         run_test("Pulling profile again to test cache invalidation:", () -> perimeter.identity_profile(target_sn) + "");
         run_test("Creating an intent:", () -> perimeter.create_intent("abc", Intent_Type.discover, false) + "");
+        
+        System.out.println("\nEnabling autorotation and rotation listener... Press enter to exit test suite");
+        agent.on_rotation((event, mtls_id) ->{
+            System.out.println("... rotating " + event);
+            System.out.println("... new mtls id:  " + mtls_id);            
+            System.out.println("Press enter to exit test suite");            
+        });
+        
+        agent.enable_autorotation(Duration.of(1, ChronoUnit.MINUTES));
+        
+       System.in.read();
+        agent.close();
     }
     
     private static int iterator = 0;

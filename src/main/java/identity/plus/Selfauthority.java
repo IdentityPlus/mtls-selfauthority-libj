@@ -565,6 +565,7 @@ public final class Selfauthority implements AutoCloseable {
             MTLS_ID identity = MTLS_ID.from_json(Identity_Plus_Utils.json(response.body()));
 
             if(!identity.issued()) {
+                notify(Rotation_Event.NOOP, null);
                 LOG.log(Level.INFO, "Agent ID was not rotated: " + identity.error());
                 return null;
             }

@@ -153,19 +153,20 @@ public class Perimeter {
             MTLS_ID mtls_id = MTLS_ID.from_json(Identity_Plus_Utils.json(response.body()));
 
             if (!mtls_id.issued()) {
+                selfauthority.notify(Rotation_Event.NOOP, null);
                 LOG.log(verb.equals("update") ? Level.INFO : Level.WARNING, "Did not " + verb + " service ID was not: " + mtls_id.error());
+                
                 return null;
             }
-
-            try {
+            else try {
                 service_wallet.save(mtls_id);
+                selfauthority.notify(Rotation_Event.SERVICE, mtls_id);
+                
+                return mtls_id;
             }
             catch (IOException e) {
                 throw new Selfauthority_Exception("Unable to save the identity for " + mtls_id.name() + "; the previous identity stays in use", 0, null, e);
             }
-
-            selfauthority.notify(Rotation_Event.SERVICE, mtls_id);
-            return mtls_id;
         });
     }
 

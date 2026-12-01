@@ -233,6 +233,16 @@ Perimeter perimeter = new Perimeter(
 
 ## The service ID
 
+> [!NOTE]
+> **Most workers do not need the service ID.** The service ID, and its rotation, are only needed by
+> the agent that manages the server certificate of the service endpoint:
+> - in stand-alone and peer-to-peer deployments, where the worker terminates TLS itself;
+> - behind a load balancer, only if the agent operates the load balancer itself (for example an mTLS
+>   gateway). Such an agent should be separate from the regular worker agents, with its own enrollment.
+>
+> Workers behind a load balancer they do not operate pass `null` as the service wallet, and never
+> enable service ID rotation.
+
 There is one service ID per service. It identifies the service endpoint (for example the load balancer), while each worker behind it has its own agent ID. The service name is configured in identity + and arrives with the issued ID, so the service wallet needs no name.
 
 ```java

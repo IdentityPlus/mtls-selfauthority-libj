@@ -39,5 +39,7 @@ public enum Rotation_Event {
     /** The agent ID: the one {@link identity.plus.Selfauthority} presents on its own mTLS connections. */
     AGENT,
     /** The service ID, issued through {@link identity.plus.Perimeter} and kept in the service wallet. */
-    SERVICE
+    SERVICE,
+    /** Rotation did not occur because it was not necessary. */
+    NOOP
 }
