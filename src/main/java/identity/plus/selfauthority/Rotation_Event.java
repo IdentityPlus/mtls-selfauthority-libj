@@ -33,13 +33,15 @@
 package identity.plus.selfauthority;
 
 /**
- * Which kind of ID a {@link Rotation_Listener} is notified about.
+ * What a {@link Rotation_Listener} is notified about: which ID was checked, and whether a new one was issued.
  */
 public enum Rotation_Event {
-    /** The agent ID: the one {@link identity.plus.Selfauthority} presents on its own mTLS connections. */
+    /** A new agent ID (the one {@link identity.plus.Selfauthority} presents on its own mTLS connections) was saved and taken into use. */
     AGENT,
-    /** The service ID, issued through {@link identity.plus.Perimeter} and kept in the service wallet. */
+    /** A new service ID was issued through {@link identity.plus.Perimeter} and saved to the service wallet. */
     SERVICE,
-    /** Rotation did not occur because it was not necessary. */
-    NOOP
+    /** The agent ID was checked and not rotated, usually because no renewal was due; the ID passed says why. */
+    AGENT_NOOP,
+    /** The service ID was checked and not rotated, usually because no renewal was due; the ID passed says why. */
+    SERVICE_NOOP
 }

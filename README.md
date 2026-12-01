@@ -13,6 +13,25 @@ The library has two parts:
 
 A `Perimeter` always acts through a `Selfauthority`. A `Selfauthority` works on its own.
 
+## What it does
+
+**As an agent** (`Selfauthority`), the library:
+
+- **provisions the workload**: enrolls it with a single-use token the first time, and reuses the stored ID afterwards ([Provisioning](#provisioning-an-agent));
+- **keeps the agent ID rotated automatically**, saving each new ID before using it, so the workload never presents a revoked certificate ([Rotation](#rotation));
+- **lends the agent ID to any mTLS client**: a `java.net.http.HttpClient` and an `SSLContext` that follow rotations without being rebuilt ([mTLS connections](#using-the-agent-id-for-other-mtls-connections));
+- **manages other agents**: lists, revokes and locks them, and creates enrollment tokens for new ones ([Managing agents](#managing-agents)).
+
+**As a service** (`Perimeter`), the library:
+
+- **identifies clients by their certificate** and returns what identity + knows about them ([Journey 1](#journey-1-mtls-without-redirects));
+- **caches identities**: most requests are answered without calling identity +, frequently used identities are refreshed in the background, and known identities keep working during an outage of the broker ([how the cache works](#journey-1-mtls-without-redirects), [the store](#the-key-value-store));
+- **identifies clients without mTLS**, through a redirect to identity +, protected against login CSRF ([Journey 2](#journey-2-redirect-for-setups-without-mtls));
+- **binds local accounts** to identities ([Binding](#binding-local-accounts));
+- **manages the service ID** and the trust chain, with automatic rotation where the agent operates the endpoint ([The service ID](#the-service-id)).
+
+**Built for deployment:** wallets and stores are interfaces (files, memory, Redis or anything else), several workers can share one store, and the only dependency is Jakarta JSON Processing.
+
 ---
 
 ## Contents
@@ -59,6 +78,8 @@ A `Perimeter` always acts through a `Selfauthority`. A `Selfauthority` works on 
 ```
 
 The library itself is `identity.plus:selfauthority-client` (build it with `mvn install`).
+
+To run the end-to-end test suite against a live broker, see [TESTING.md](TESTING.md).
 
 ---
 
@@ -163,7 +184,9 @@ On every rotation the library, in this order:
 
 1. saves the new ID to the wallet;
 2. starts presenting it, and drops cached TLS sessions (a resumed session would otherwise present the old certificate);
-3. notifies the rotation listeners.
+3. notifies the rotation listeners with `Rotation_Event.AGENT` or `Rotation_Event.SERVICE` and the new ID.
+
+When a check issues no new ID, usually because no renewal is due, listeners are notified with `Rotation_Event.AGENT_NOOP` or `Rotation_Event.SERVICE_NOOP`. The `MTLS_ID` passed then holds no key material: `issued()` is false, and `error()` says why nothing was issued.
 
 Connections that are already open keep the certificate they were opened with until they close. Rotations never overlap: scheduled and manual, agent and service, they run one at a time.
 
@@ -171,7 +194,12 @@ To react to a rotation, for example to reload a component that reads the ID from
 
 ```java
 agent.on_rotation((kind, id) -> {
-    if (kind == Rotation_Event.SERVICE) reload_tls_terminator();
+    switch (kind) {
+        case SERVICE      -> reload_tls_terminator();
+        case AGENT_NOOP,
+             SERVICE_NOOP -> log.debug(kind + ": " + id.error());   // not rotated, and why
+        default           -> { }
+    }
 });
 ```
 
@@ -498,7 +526,7 @@ All failed calls throw `Selfauthority_Exception`, which is unchecked:
 | `enroll(token)` | `MTLS_ID` | throws if no ID is issued |
 | `update()` / `renew()` | `MTLS_ID` or null | |
 | `enable_autorotation(every)` / `disable_autorotation()` / `is_autorotating()` | | disabling also stops dependent service rotations |
-| `on_rotation(listener)` | | `Rotation_Listener.rotated(Rotation_Event, MTLS_ID)` |
+| `on_rotation(listener)` | | `Rotation_Listener.rotated(Rotation_Event, MTLS_ID)`; `AGENT_NOOP` / `SERVICE_NOOP` when nothing was rotated |
 | `close()` | | stops all rotation |
 | `mtls_http_client()` / `mtls_context()` | `HttpClient` / `SSLContext` | follow rotations |
 | `mtls_http_call(method, url, body[, headers])` | `HttpResponse<String>` | any status; throws on no response |
@@ -532,5 +560,5 @@ All failed calls throw `Selfauthority_Exception`, which is unchecked:
 | `MTLS_ID_Wallet`, `MTLS_Service_ID_Wallet` | `selfauthority` | wallet interfaces |
 | `Filesystem_ID_Wallet`, `Filesystem_Service_ID_Wallet` | `util` | wallets in the CLI layout |
 | `Perimeter_KV_Store`, `Mem_Perimeter_KV_Store` | `selfauthority`, `util` | the store and its in-memory implementation |
-| `Rotation_Listener`, `Rotation_Event` | `selfauthority` | rotation notifications (`AGENT`, `SERVICE`) |
+| `Rotation_Listener`, `Rotation_Event` | `selfauthority` | rotation notifications (`AGENT`, `SERVICE`, `AGENT_NOOP`, `SERVICE_NOOP`) |
 | `Selfauthority_Exception` | `selfauthority` | every failed call; `status()`, `body()` |

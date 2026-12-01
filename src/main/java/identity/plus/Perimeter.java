@@ -153,7 +153,7 @@ public class Perimeter {
             MTLS_ID mtls_id = MTLS_ID.from_json(Identity_Plus_Utils.json(response.body()));
 
             if (!mtls_id.issued()) {
-                selfauthority.notify(Rotation_Event.NOOP, null);
+                selfauthority.notify(Rotation_Event.SERVICE_NOOP, mtls_id);
                 LOG.log(verb.equals("update") ? Level.INFO : Level.WARNING, "Did not " + verb + " service ID was not: " + mtls_id.error());
                 
                 return null;

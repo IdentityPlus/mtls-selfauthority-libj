@@ -35,8 +35,9 @@ package identity.plus.selfauthority;
 import identity.plus.selfauthority.payloads.MTLS_ID;
 
 /**
- * Receives a notification each time a new ID has been saved to its wallet (and, for the agent ID,
- * taken into use). Register it with {@link identity.plus.Selfauthority#on_rotation(Rotation_Listener)}.
+ * Receives a notification each time an ID is checked for rotation: when a new ID has been saved to its
+ * wallet (and, for the agent ID, taken into use), and when no new ID was issued. Register it with
+ * {@link identity.plus.Selfauthority#on_rotation(Rotation_Listener)}.
  *
  * Typical use: reload a component that reads the ID from disk on its own, such as a TLS terminator
  * or a sidecar serving the service ID. Listeners run on the thread that performed the rotation;
@@ -46,10 +47,13 @@ import identity.plus.selfauthority.payloads.MTLS_ID;
 public interface Rotation_Listener {
 
     /**
-     * Called after a rotation.
+     * Called after each rotation check.
      *
-     * @param kind      whether the agent ID or the service ID was rotated
-     * @param identity  the new ID; it contains secret material, do not log it
+     * @param kind      which ID was checked, and whether it was rotated ({@code AGENT}, {@code SERVICE})
+     *                  or not ({@code AGENT_NOOP}, {@code SERVICE_NOOP})
+     * @param identity  for a rotation, the new ID: it contains secret material, do not log its fields.
+     *                  For a no-op, the response without an ID: its {@link MTLS_ID#error()} says why
+     *                  nothing was issued, and {@link MTLS_ID#issued()} is false
      */
     void rotated(Rotation_Event kind, MTLS_ID identity);
 }

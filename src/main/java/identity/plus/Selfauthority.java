@@ -565,7 +565,7 @@ public final class Selfauthority implements AutoCloseable {
             MTLS_ID identity = MTLS_ID.from_json(Identity_Plus_Utils.json(response.body()));
 
             if(!identity.issued()) {
-                notify(Rotation_Event.NOOP, null);
+                notify(Rotation_Event.AGENT_NOOP, identity);
                 LOG.log(Level.INFO, "Agent ID was not rotated: " + identity.error());
                 return null;
             }
@@ -613,8 +613,8 @@ public final class Selfauthority implements AutoCloseable {
     /**
      * Notifies the rotation listeners; a failing listener is logged and does not stop the others.
      *
-     * @param kind      the kind of ID that was rotated
-     * @param identity  the new ID
+     * @param kind      which ID was checked, and whether it was rotated
+     * @param identity  the new ID, or for a no-op the response without an ID
      */
     void notify(Rotation_Event kind, MTLS_ID identity) {
         for (Rotation_Listener l : listeners) {

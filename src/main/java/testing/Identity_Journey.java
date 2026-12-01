@@ -55,11 +55,13 @@ import identity.plus.selfauthority.util.Mem_Perimeter_KV_Store;
  * rotation, agent management, profile validation and caching, binding, serialization and intents.
  * Each step prints its result and duration; a failing step prints the error and the run continues.
  *
- * System properties:
+ * System properties (see TESTING.md for how to prepare identity + and obtain them):
  * <ul>
- * <li>{@code target_sn}: the serial number (hex, colons allowed) of a client certificate to validate;</li>
- * <li>{@code target_srv}: a service to create an autoprovisioning token for;</li>
- * <li>{@code enrollment_token}: an autoprovisioning token, used only if the agent wallet is empty.</li>
+ * <li>{@code id_directory}: where the agent ID, service ID and trust chain are kept (required);</li>
+ * <li>{@code target_sn}: the serial number (hex, colons allowed) of a client certificate to validate (required);</li>
+ * <li>{@code enrollment_token}: an autoprovisioning token, used only if the agent wallet is empty;</li>
+ * <li>{@code target_srv}: a service the agent's service administers, to create an autoprovisioning token for;</li>
+ * <li>{@code broker}: the identity + broker; {@code identity.plus} by default.</li>
  * </ul>
  */
 public class Identity_Journey {   
@@ -71,6 +73,7 @@ public class Identity_Journey {
      * Runs the journey.
      *
      * @param args  unused; see the system properties in the class description
+     * @throws Exception if a step outside the numbered tests fails, for example provisioning
      */
     public static void main(String[] args) throws Exception{
         var broker = System.getProperty("broker") != null ? System.getProperty("broker") : "identity.plus";
