@@ -32,6 +32,7 @@
  */
 package testing;
 
+import java.io.File;
 import java.math.BigInteger;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -72,21 +73,22 @@ public class Identity_Journey {
      * @param args  unused; see the system properties in the class description
      */
     public static void main(String[] args) throws Exception{
-        var broker = "mtlsid.org";
+        var broker = System.getProperty("broker") != null ? System.getProperty("broker") : "identity.plus";
         BigInteger target_sn = new BigInteger(System.getProperty("target_sn").replace(":", ""), 16);
         String target_service = System.getProperty("target_srv");
         String enrollment_token = System.getProperty("enrollment_token");
+        String id_dir = System.getProperty("id_directory");
 
         var agent = Selfauthority.provision(
-                                new Filesystem_ID_Wallet(Path.of("/media/Work/Testing/selfauthority-libj"), "lib_j agent"),
+                                new Filesystem_ID_Wallet(Path.of(id_dir), "lib_j agent"),
                                 broker,
-                                List.of(Path.of("/media/Work/Testing/selfauthority-libj/service-id/identity-plus-root-ca.cer")),
+                                new File(id_dir + "/service-id/identity-plus-root-ca.cer").exists() ? List.of(Path.of(id_dir + "/service-id/identity-plus-root-ca.cer")) : List.of(),
                                 () -> {return enrollment_token;}
                         );
 
         var perimeter = new Perimeter(
                             agent, 
-                            new Filesystem_Service_ID_Wallet(Path.of("/media/Work/Testing/selfauthority-libj/service-id")),
+                            new Filesystem_Service_ID_Wallet(Path.of(id_dir + "/service-id")),
                             new Mem_Perimeter_KV_Store(Duration.of(5, ChronoUnit.MINUTES), Duration.of(2, ChronoUnit.HOURS), Duration.of(2, ChronoUnit.DAYS))
                         );
         
